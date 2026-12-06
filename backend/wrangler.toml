@@ -15,7 +15,7 @@ id = "e4554fc937b34eb7a20223330fa33da6"
 FIREBASE_PROJECT_ID = "motionai-15875"
 DAILY_CREDITS = "40"
 # Model names change often. Override here without touching code.
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash"
 GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"
 GROQ_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
 HF_MODEL = "Qwen/Qwen2.5-VL-7B-Instruct"
