@@ -141,14 +141,18 @@ async function callGemini(env, model, system, messages) {
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content || " " }, ...(m.images || []).map((b) => ({ inlineData: { mimeType: "image/jpeg", data: b } }))],
   }));
+  const gemini3 = /^gemini-3/.test(model) || model === "gemini-flash-latest";
   const r = await fetchT(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: 0.4, maxOutputTokens: 2048 } }),
-  });
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: gemini3
+      // Gemini 3.x thinks by default (slow). Minimal thinking keeps replies fast; keep default temperature.
+      ? { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "MINIMAL" } }
+      : { temperature: 0.4, maxOutputTokens: 2048 } }),
+  }, 90000);
   if (!r.ok) throw classify(r.status, await r.text());
   const d = await r.json();
-  const text = (d.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  const text = (d.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
   if (!text) throw new ProviderError("error", "Gemini returned an empty answer (possibly blocked by safety filters).");
   return { text, limits: null };
 }
