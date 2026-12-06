@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Write google-services.json from secret
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Repository secret GOOGLE_SERVICES_JSON is missing. Add the contents of your Firebase google-services.json (plain JSON or base64). See README.md."
+            exit 1
+          fi
+          case "$GOOGLE_SERVICES_JSON" in
+            "{"*) printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json ;;
+            *)    printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json ;;
+          esac
+          python3 -c "import json;d=json.load(open('app/google-services.json'));print('Firebase project:',d['project_info']['project_id'])"
+
+      - name: Warn if backend URL is not set
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "::warning::Secret BACKEND_URL is empty. The APK will build, but AI features will show 'Backend URL is not configured'."
+          fi
+
+      - name: Show signing SHA-1 (add it in Firebase > Project settings > your Android app)
+        run: keytool -list -v -keystore app/debug.keystore -storepass android | grep -E "SHA1|SHA256"
+
+      - name: Build APK
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MOTION-AI-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
