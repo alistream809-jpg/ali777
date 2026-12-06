@@ -17,22 +17,48 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: android-actions/setup-android@v3
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Write google-services.json from secret
+      - name: Write google-services.json (from secret, or placeholder)
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "::error::Repository secret GOOGLE_SERVICES_JSON is missing. Add the contents of your Firebase google-services.json (plain JSON or base64). See README.md."
-            exit 1
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            case "$GOOGLE_SERVICES_JSON" in
+              "{"*) printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json ;;
+              *)    printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json ;;
+            esac
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON secret is empty. Using a PLACEHOLDER file: the APK will build, but Firebase features (login, push, etc.) will NOT work."
+            PKG=$(grep -Eho "applicationId[ =]+[\"'][^\"']+[\"']" app/build.gradle* | head -1 | sed -E "s/.*[\"']([^\"']+)[\"']/\1/")
+            if [ -z "$PKG" ]; then
+              echo "::error::Could not detect applicationId in app/build.gradle(.kts)."
+              exit 1
+            fi
+            cat > app/google-services.json <<EOF
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "placeholder-project",
+              "storage_bucket": "placeholder-project.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": { "package_name": "$PKG" }
+                },
+                "api_key": [ { "current_key": "placeholder-api-key" } ]
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
           fi
-          case "$GOOGLE_SERVICES_JSON" in
-            "{"*) printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json ;;
-            *)    printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json ;;
-          esac
           python3 -c "import json;d=json.load(open('app/google-services.json'));print('Firebase project:',d['project_info']['project_id'])"
 
       - name: Warn if backend URL is not set
@@ -43,8 +69,8 @@ jobs:
             echo "::warning::Secret BACKEND_URL is empty. The APK will build, but AI features will show 'Backend URL is not configured'."
           fi
 
-      - name: Show signing SHA-1
-        run: keytool -list -v -keystore app/debug.keystore -storepass android | grep -E "SHA1|SHA256"
+      - name: Show signing SHA-1 (add it in Firebase > Project settings > your Android app)
+        run: keytool -list -v -keystore app/debug.keystore -storepass android | grep -E "SHA1|SHA256" || true
 
       - name: Build APK
         env:
