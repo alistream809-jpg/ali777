@@ -1,0 +1,26 @@
+name = "motion-ai-backend"
+main = "src/index.mjs"
+compatibility_date = "2024-11-01"
+
+# Workers AI binding (Cloudflare provider). Free daily allowance applies.
+[ai]
+binding = "AI"
+
+# Per-user daily credit counters. Create with: npx wrangler kv namespace create USAGE
+[[kv_namespaces]]
+binding = "USAGE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+FIREBASE_PROJECT_ID = "REPLACE_WITH_FIREBASE_PROJECT_ID"
+DAILY_CREDITS = "40"
+# Model names change often. Override here without touching code.
+GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"
+GROQ_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+HF_MODEL = "Qwen/Qwen2.5-VL-7B-Instruct"
+OPENROUTER_MODEL = "meta-llama/llama-3.2-11b-vision-instruct:free"
+CF_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
+
+# Secrets (set with `npx wrangler secret put NAME`, never commit them):
+#   GEMINI_API_KEY, GROQ_API_KEY, HF_API_KEY, OPENROUTER_API_KEY

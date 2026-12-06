@@ -1,0 +1,12 @@
+{
+  "name": "motion-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node test/backend.test.mjs"
+  },
+  "devDependencies": { "wrangler": "^3.90.0" }
+}
