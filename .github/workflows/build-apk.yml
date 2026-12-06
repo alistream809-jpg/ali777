@@ -17,8 +17,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
@@ -45,7 +43,7 @@ jobs:
             echo "::warning::Secret BACKEND_URL is empty. The APK will build, but AI features will show 'Backend URL is not configured'."
           fi
 
-      - name: Show signing SHA-1 (add it in Firebase > Project settings > your Android app)
+      - name: Show signing SHA-1
         run: keytool -list -v -keystore app/debug.keystore -storepass android | grep -E "SHA1|SHA256"
 
       - name: Build APK
